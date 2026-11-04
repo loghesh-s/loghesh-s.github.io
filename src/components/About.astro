@@ -1,0 +1,115 @@
+---
+import { about, person } from '../data/profile';
+---
+
+<section id="about" class="section about" aria-labelledby="about-title">
+  <div class="wrap grid about-grid">
+    <div class="head" data-reveal>
+      <h2 id="about-title" class="h2">About me</h2>
+    </div>
+
+    <div class="main" data-reveal>
+      <p class="statement">{about.statement}</p>
+      <div class="body">
+        {about.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+
+    <div class="side" data-reveal>
+      {person.photo && (
+        <img class="photo" src={person.photo} alt={`Portrait of ${person.name}`} width="480" height="480" loading="lazy" decoding="async" />
+      )}
+      <dl class="details">
+        {about.details.map((d) => (
+          <div class="detail">
+            <dt class="muted">{d.term}</dt>
+            <dd>{d.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .about {
+    background: var(--charcoal);
+  }
+
+  .about-grid {
+    row-gap: clamp(2.5rem, 4vw, 3rem);
+    align-items: start;
+  }
+
+  .head {
+    grid-column: 1 / span 4;
+    grid-row: 1;
+  }
+
+  .side {
+    grid-column: 1 / span 4;
+    grid-row: 2;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .main {
+    grid-column: 6 / span 7;
+    grid-row: 1 / span 2;
+    display: grid;
+    gap: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  .statement {
+    font-size: clamp(1.5rem, 2.2vw, 2.25rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+    max-width: 28ch;
+    text-wrap: balance;
+  }
+
+  .body {
+    display: grid;
+    gap: 1.15rem;
+    max-width: 62ch;
+  }
+
+  .photo {
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius);
+  }
+
+  .details {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .detail {
+    display: grid;
+    gap: 0.2rem;
+    padding: 1.1rem 1.25rem;
+    background: var(--charcoal-2);
+    border-radius: var(--radius);
+  }
+
+  .detail dt {
+    font-size: var(--fs-small);
+  }
+
+  @media (max-width: 959.98px) {
+    .head,
+    .main,
+    .side {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+
+    .details {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,236 @@
+---
+/**
+ * Hero diagram: the systems around the platform that Loghesh supports.
+ * Each system links to its write-up in "How I troubleshoot".
+ * Two layouts are drawn from the same data: wide (side by side) and narrow (a spine).
+ */
+import { systemMap } from '../data/profile';
+
+type Node = { label: string; case: string; x: number; y: number; w: number; h: number; edge: string; dir: 'in' | 'out' };
+
+const H = 44;
+
+// ---- Wide layout (viewBox 560 x 420): sources left, platform centre, consumers right ----
+const wideCenter = { x: 226, y: 92, w: 112, h: 236 };
+const wideIn: Node[] = systemMap.inbound.map((n, i) => {
+  const cy = 66 + i * 96;
+  const ty = 132 + i * 52;
+  return { ...n, x: 4, y: cy - H / 2, w: 172, h: H, dir: 'in', edge: `M176 ${cy} C201 ${cy} 201 ${ty} 226 ${ty}` };
+});
+const wideOut: Node[] = systemMap.outbound.map((n, i) => {
+  const cy = 114 + i * 96;
+  const sy = 158 + i * 52;
+  return { ...n, x: 388, y: cy - H / 2, w: 168, h: H, dir: 'out', edge: `M338 ${sy} C363 ${sy} 363 ${cy} 388 ${cy}` };
+});
+
+// ---- Narrow layout (viewBox 360 x 452): nodes on both sides of a spine ----
+const narrowCenter = { x: 40, y: 150, w: 280, h: 90 };
+const narrowIn: Node[] = systemMap.inbound.map((n, i) => {
+  const left = i % 2 === 0;
+  const cy = 30 + Math.floor(i / 2) * 56;
+  const x = left ? 8 : 192;
+  const edge = left
+    ? `M168 ${cy} H174 Q180 ${cy} 180 ${cy + 6} V150`
+    : `M192 ${cy} H186 Q180 ${cy} 180 ${cy + 6} V150`;
+  return { ...n, x, y: cy - 22, w: 160, h: H, dir: 'in', edge };
+});
+const narrowOut: Node[] = systemMap.outbound.map((n, i) => {
+  if (i < 2) {
+    const left = i === 0;
+    const cy = 302;
+    const edge = left ? `M180 240 V296 Q180 ${cy} 174 ${cy} H168` : `M180 240 V296 Q180 ${cy} 186 ${cy} H192`;
+    return { ...n, x: left ? 8 : 192, y: cy - 22, w: 160, h: H, dir: 'out', edge };
+  }
+  return { ...n, x: 100, y: 400, w: 160, h: H, dir: 'out', edge: 'M180 240 V400' };
+});
+
+const wide = [...wideIn, ...wideOut];
+const narrow = [...narrowIn, ...narrowOut];
+const label = 'Diagram of the systems around an enterprise cloud SaaS platform: ' +
+  [...systemMap.inbound, ...systemMap.outbound].map((n) => n.label).join(', ');
+const titleFor = (n: Node) => `${n.label}: how I troubleshoot it`;
+---
+
+<figure class="system-map" data-reveal>
+  <div class="maps">
+    <svg class="map map-wide" viewBox="0 0 560 420" role="group" aria-label={label}>
+      {wide.map((n, k) => (
+        <a href={`#case-${n.case}`} class="link" style={`--k:${k}`} aria-label={titleFor(n)}>
+          <path class="edge" d={n.edge} />
+          <circle class="pulse" r="3.5">
+            <animateMotion dur={`${2.6 + (k % 3) * 0.4}s`} begin={`-${(k * 0.7).toFixed(1)}s`} repeatCount="indefinite" path={n.edge} />
+          </circle>
+          <rect class="node" x={n.x} y={n.y} width={n.w} height={n.h} rx="4" />
+          <text class="node-label" x={n.x + 14} y={n.y + n.h / 2 + 5}>{n.label}</text>
+          <circle class="status" cx={n.dir === 'in' ? n.x + n.w : n.x} cy={n.y + n.h / 2} r="4.5" />
+        </a>
+      ))}
+      <rect class="core" x={wideCenter.x} y={wideCenter.y} width={wideCenter.w} height={wideCenter.h} rx="4" />
+      {systemMap.center.map((line, i) => (
+        <text class="core-label" x={wideCenter.x + wideCenter.w / 2} y={wideCenter.y + wideCenter.h / 2 - 18 + i * 24}>{line}</text>
+      ))}
+    </svg>
+
+    <svg class="map map-narrow" viewBox="0 0 360 452" role="group" aria-label={label}>
+      {narrow.map((n, k) => (
+        <a href={`#case-${n.case}`} class="link" style={`--k:${k}`} aria-label={titleFor(n)}>
+          <path class="edge" d={n.edge} />
+          <circle class="pulse" r="3">
+            <animateMotion dur={`${2.4 + (k % 3) * 0.4}s`} begin={`-${(k * 0.6).toFixed(1)}s`} repeatCount="indefinite" path={n.edge} />
+          </circle>
+          <rect class="node" x={n.x} y={n.y} width={n.w} height={n.h} rx="4" />
+          <text class="node-label narrow-label" x={n.x + 12} y={n.y + n.h / 2 + 5}>{n.label}</text>
+        </a>
+      ))}
+      <rect class="core" x={narrowCenter.x} y={narrowCenter.y} width={narrowCenter.w} height={narrowCenter.h} rx="4" />
+      {systemMap.center.map((line, i) => (
+        <text class="core-label" x={180} y={narrowCenter.y + narrowCenter.h / 2 - 17 + i * 22}>{line}</text>
+      ))}
+    </svg>
+  </div>
+  <figcaption class="small muted">{systemMap.caption}</figcaption>
+</figure>
+
+<style>
+  .system-map {
+    display: grid;
+    gap: 1rem;
+    align-content: center;
+  }
+
+  .map {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .map-narrow {
+    display: none;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 599.98px) {
+    .map-wide {
+      display: none;
+    }
+
+    .map-narrow {
+      display: block;
+    }
+  }
+
+  .link {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .edge {
+    --edge: #2e4d78;
+    fill: none;
+    stroke: var(--edge);
+    stroke-width: 2;
+    animation: alert 28s linear infinite;
+    animation-delay: calc(var(--k) * 4s);
+    transition: stroke 0.2s;
+  }
+
+  .status {
+    fill: var(--accent);
+    animation: alert-dot 28s linear infinite;
+    animation-delay: calc(var(--k) * 4s);
+  }
+
+  .pulse {
+    fill: var(--accent-hover);
+  }
+
+  .node {
+    fill: var(--ground-3);
+    transition: fill 0.2s var(--ease-out);
+  }
+
+  .node-label {
+    fill: var(--ink);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+
+  .narrow-label {
+    font-size: 13.5px;
+  }
+
+  .core {
+    fill: #1d3a63;
+  }
+
+  .core-label {
+    fill: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-anchor: middle;
+  }
+
+  .link:hover .node,
+  .link:focus-visible .node {
+    fill: var(--ground-4);
+  }
+
+  .link:hover .edge,
+  .link:focus-visible .edge {
+    stroke: var(--accent);
+    animation-play-state: paused;
+  }
+
+  .link:focus-visible .node {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  figcaption {
+    max-width: 46ch;
+  }
+
+  @keyframes alert {
+    0%,
+    1.5% {
+      stroke: var(--edge);
+    }
+    3%,
+    7% {
+      stroke: var(--warn);
+    }
+    9%,
+    100% {
+      stroke: var(--edge);
+    }
+  }
+
+  @keyframes alert-dot {
+    0%,
+    1.5% {
+      fill: var(--accent);
+    }
+    3%,
+    7% {
+      fill: var(--warn);
+    }
+    9%,
+    100% {
+      fill: var(--accent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pulse {
+      display: none;
+    }
+
+    .edge,
+    .status {
+      animation: none;
+    }
+  }
+</style>

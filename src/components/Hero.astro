@@ -1,0 +1,160 @@
+---
+import { person, facts } from '../data/profile';
+import SystemMap from './SystemMap.astro';
+---
+
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-copy" data-reveal>
+        <h1 id="hero-title" class="title">
+          <span class="name">{person.name}</span>
+          <span class="role">{person.role}</span>
+        </h1>
+        <p class="intro">{person.intro}</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#experience">Explore my experience <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-secondary" href="#contact">Contact me</a>
+          {person.resume && (
+            <a class="text-link resume" href={person.resume} download>Download resume (PDF)</a>
+          )}
+        </div>
+        <p class="availability muted">{person.availability}</p>
+      </div>
+      <SystemMap />
+    </div>
+
+    <ul class="facts" role="list" data-reveal>
+      {facts.map((f) => (
+        <li class="fact">
+          <span class="fact-value">{f.value}</span>
+          <span class="fact-label">{f.label}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .hero {
+    padding-top: clamp(2rem, 4.5vw, 4rem);
+    padding-bottom: clamp(4.5rem, 8vw, 7rem);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
+    row-gap: clamp(2.5rem, 6vw, 4rem);
+    align-items: center;
+  }
+
+  .hero-copy {
+    grid-column: 1 / span 7;
+  }
+
+  .hero-grid > :global(.system-map) {
+    grid-column: 8 / span 5;
+  }
+
+  .title {
+    display: grid;
+    gap: clamp(0.75rem, 1.6vw, 1.25rem);
+    font-weight: 600;
+  }
+
+  .name {
+    font-size: var(--fs-display);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+
+  .role {
+    font-size: var(--fs-lead);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--accent-text);
+    text-wrap: balance;
+  }
+
+  .intro {
+    margin-top: clamp(1.25rem, 2.4vw, 2rem);
+    max-width: 34ch;
+    font-size: var(--fs-lead);
+    line-height: 1.32;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem 1rem;
+    margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  .resume {
+    margin-left: 0.25rem;
+  }
+
+  .availability {
+    margin-top: 1.25rem;
+    font-size: var(--fs-small);
+    max-width: 52ch;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gap);
+    margin-top: clamp(3rem, 5vw, 4.5rem);
+    list-style: none;
+  }
+
+  .fact {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    padding: clamp(1.25rem, 2.2vw, 2rem);
+    background: var(--ground-2);
+    border-radius: var(--radius);
+  }
+
+  .fact-value {
+    font-size: var(--fs-h2);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fact-label {
+    max-width: 26ch;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 959.98px) {
+    .hero-copy,
+    .hero-grid > :global(.system-map) {
+      grid-column: 1 / -1;
+    }
+
+    .hero-grid > :global(.system-map) {
+      max-width: 680px;
+    }
+  }
+
+  @media (max-width: 719.98px) {
+    .facts {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .name {
+      white-space: normal;
+    }
+  }
+</style>

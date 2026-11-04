@@ -1,0 +1,311 @@
+---
+import { contact, person } from '../data/profile';
+import Icon from './Icon.astro';
+
+const hasKey = Boolean(contact.web3formsKey);
+const tel = person.phone.replace(/[^+\d]/g, '');
+const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
+---
+
+<section id="contact" class="section contact" aria-labelledby="contact-title">
+  <div class="wrap grid">
+    <div class="copy" data-reveal>
+      <h2 id="contact-title" class="h2">{contact.heading}</h2>
+      <p class="lead">{contact.text}</p>
+      <ul class="channels" role="list">
+        <li>
+          <a href={`mailto:${person.email}`}>
+            <Icon name="mail" />
+            <span><span class="channel-name">Email</span>{person.email}</span>
+          </a>
+        </li>
+        {person.showPhone && (
+          <li>
+            <a href={`tel:${tel}`}>
+              <Icon name="phone" />
+              <span><span class="channel-name">Phone</span>{person.phone}</span>
+            </a>
+          </li>
+        )}
+        <li>
+          <a href={person.linkedin} target="_blank" rel="noopener noreferrer">
+            <Icon name="external" />
+            <span><span class="channel-name">LinkedIn</span>{linkedinLabel}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <form
+      class="form"
+      data-contact-form
+      data-email={person.email}
+      data-key={contact.web3formsKey}
+      action={hasKey ? 'https://api.web3forms.com/submit' : `mailto:${person.email}`}
+      method="post"
+      enctype={hasKey ? undefined : 'text/plain'}
+    >
+      <div class="form-inner" data-reveal>
+        <h3 class="form-title">Send a message</h3>
+        {hasKey && <input type="hidden" name="access_key" value={contact.web3formsKey} />}
+        {hasKey && <input type="hidden" name="subject" value={`Portfolio message for ${person.name}`} />}
+        <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+        <div class="row">
+          <div class="field">
+            <label for="f-name">Your name</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required />
+          </div>
+          <div class="field">
+            <label for="f-email">Your email</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-company">Company <span class="muted">(optional)</span></label>
+          <input id="f-company" name="company" type="text" autocomplete="organization" />
+        </div>
+        <div class="field">
+          <label for="f-message">Message</label>
+          <textarea id="f-message" name="message" rows="5" required></textarea>
+        </div>
+        <div class="submit-row">
+          <button class="btn btn-primary" type="submit">Send message <span class="arrow" aria-hidden="true">→</span></button>
+          <p class="status small" role="status" aria-live="polite" data-status></p>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  if (form) {
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const key = form.dataset.key;
+    const to = form.dataset.email!;
+
+    const say = (text: string, kind: 'ok' | 'error' | '' = '') => {
+      status.textContent = text;
+      status.dataset.kind = kind;
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = new FormData(form);
+      if (data.get('botcheck')) return;
+
+      const name = String(data.get('name') ?? '').trim();
+      const email = String(data.get('email') ?? '').trim();
+      const company = String(data.get('company') ?? '').trim();
+      const message = String(data.get('message') ?? '').trim();
+
+      if (!key) {
+        // No form service set up yet: open the visitor's email app with everything filled in.
+        const subject = `Portfolio message from ${name}${company ? ` (${company})` : ''}`;
+        const body = `${message}\n\n${name}\n${email}${company ? `\n${company}` : ''}`;
+        window.location.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        say(`Your email app should open with the message ready to send. If it doesn't, write to ${to}.`, 'ok');
+        return;
+      }
+
+      button.disabled = true;
+      say('Sending…');
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: key,
+            subject: `Portfolio message from ${name}${company ? ` (${company})` : ''}`,
+            from_name: name,
+            name,
+            email,
+            company,
+            message,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (res.ok && json.success !== false) {
+          form.reset();
+          say('Thank you. Your message has been sent, and I’ll reply by email.', 'ok');
+        } else {
+          throw new Error(json.message || 'Request failed');
+        }
+      } catch {
+        say(`Sorry, the message couldn’t be sent. Please email me at ${to}.`, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .contact {
+    background: var(--field-blue);
+  }
+
+  .grid {
+    row-gap: 3rem;
+    align-items: start;
+  }
+
+  .copy {
+    grid-column: 1 / span 6;
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .copy .lead {
+    max-width: 34ch;
+  }
+
+  .channels {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+    margin-top: 0.5rem;
+  }
+
+  .channels a {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.15rem;
+    background: rgb(255 255 255 / 0.06);
+    border-radius: var(--radius);
+    text-decoration: none;
+    font-weight: 500;
+    word-break: break-word;
+    transition:
+      background-color 0.2s var(--ease-out),
+      transform 0.2s var(--ease-out);
+  }
+
+  .channels a:hover {
+    background: rgb(255 255 255 / 0.11);
+    transform: translateX(4px);
+  }
+
+  .channels :global(.icon) {
+    flex: none;
+    color: var(--accent-text);
+  }
+
+  .channel-name {
+    display: block;
+    font-size: var(--fs-small);
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+
+  .form {
+    grid-column: 8 / span 5;
+  }
+
+  .form-inner {
+    display: grid;
+    gap: 1.1rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    background: var(--ground);
+    border-radius: var(--radius);
+  }
+
+  .form-title {
+    font-size: var(--fs-lead);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  label {
+    font-weight: 500;
+    font-size: 1rem;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.75rem 0.9rem;
+    background: var(--ground-2);
+    border: 1px solid #2d3f5c;
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-size: 1rem;
+    line-height: 1.4;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 140px;
+  }
+
+  input:hover,
+  textarea:hover {
+    border-color: #3f5a83;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: var(--accent);
+    background: var(--ground-3);
+  }
+
+  .submit-row {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: start;
+    margin-top: 0.35rem;
+  }
+
+  .btn[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .status[data-kind='ok'] {
+    color: #9fdcb9;
+  }
+
+  .status[data-kind='error'] {
+    color: #ffc0a8;
+  }
+
+  @media (max-width: 959.98px) {
+    .copy,
+    .form {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .row {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

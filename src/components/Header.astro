@@ -1,0 +1,214 @@
+---
+import { person } from '../data/profile';
+
+const links = [
+  { href: '#about', label: 'About' },
+  { href: '#skills', label: 'Skills' },
+  { href: '#experience', label: 'Experience' },
+  { href: '#troubleshooting', label: 'Troubleshooting' },
+  { href: '#education', label: 'Education' },
+];
+---
+
+<header class="site-header" data-header>
+  <div class="wrap bar">
+    <a class="wordmark" href="#top">{person.name}</a>
+    <nav class="nav" aria-label="Main">
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-button hidden>
+        <span class="menu-icon" aria-hidden="true"><span></span><span></span></span>
+        Menu
+      </button>
+      <ul id="site-menu" class="menu" role="list" data-menu>
+        {links.map((l) => (
+          <li>
+            <a href={l.href}>{l.label}</a>
+          </li>
+        ))}
+        <li class="menu-contact">
+          <a href="#contact">Contact</a>
+        </li>
+      </ul>
+    </nav>
+    <a class="btn btn-primary header-cta" href="#contact">Contact</a>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--ground);
+    transition: background-color 0.25s var(--ease-out);
+  }
+
+  .site-header.is-scrolled {
+    background: var(--ground-2);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    min-height: var(--header-h);
+  }
+
+  .wordmark {
+    font-weight: 600;
+    font-size: 1.1875rem;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    margin-right: auto;
+    white-space: nowrap;
+  }
+
+  .menu {
+    display: flex;
+    gap: clamp(1rem, 2.2vw, 2.25rem);
+    list-style: none;
+  }
+
+  .menu a {
+    display: inline-block;
+    padding-block: 0.5rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    position: relative;
+  }
+
+  .menu a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.2rem;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .menu a:hover::after,
+  .menu a:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .header-cta {
+    min-height: 44px;
+    padding-inline: 1.15em;
+    font-size: 1rem;
+  }
+
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--ground-3);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .menu-icon {
+    display: grid;
+    gap: 5px;
+    width: 18px;
+  }
+
+  .menu-icon span {
+    display: block;
+    height: 2px;
+    background: currentColor;
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .menu-open .menu-icon span:first-child {
+    transform: translateY(3.5px) rotate(45deg);
+  }
+
+  .menu-open .menu-icon span:last-child {
+    transform: translateY(-3.5px) rotate(-45deg);
+  }
+
+  /* Wide screens: plain links, no menu button */
+  @media (min-width: 960px) {
+    .menu-button {
+      display: none !important;
+    }
+  }
+
+  /* Small screens without JavaScript: links scroll sideways under the name */
+  @media (max-width: 959.98px) {
+    .bar {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .nav {
+      order: 3;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .menu {
+      padding-bottom: 0.5rem;
+    }
+
+    .menu a {
+      white-space: nowrap;
+    }
+
+    /* With JavaScript: the menu button opens a full-width panel */
+    .has-menu .nav {
+      order: 0;
+      width: auto;
+      overflow: visible;
+    }
+
+    .has-menu .menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      flex-direction: column;
+      gap: 0;
+      padding: 0.5rem var(--margin) 1.25rem;
+      background: var(--ground-2);
+    }
+
+    .has-menu.menu-open .menu {
+      display: flex;
+    }
+
+    .has-menu .menu a {
+      display: block;
+      padding-block: 0.85rem;
+      font-size: 1.25rem;
+    }
+
+    .has-menu .menu a::after {
+      display: none;
+    }
+  }
+
+  .menu-contact {
+    display: none;
+  }
+
+  @media (max-width: 420px) {
+    .header-cta {
+      display: none;
+    }
+
+    .menu-contact {
+      display: block;
+    }
+  }
+</style>
