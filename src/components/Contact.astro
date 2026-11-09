@@ -16,21 +16,21 @@ const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
         <li>
           <a href={`mailto:${person.email}`}>
             <Icon name="mail" />
-            <span><span class="channel-name">Email</span>{person.email}</span>
+            <span><span class="channel-name">Email<span class="visually-hidden">: </span></span>{person.email}</span>
           </a>
         </li>
         {person.showPhone && (
           <li>
             <a href={`tel:${tel}`}>
               <Icon name="phone" />
-              <span><span class="channel-name">Phone</span>{person.phone}</span>
+              <span><span class="channel-name">Phone<span class="visually-hidden">: </span></span>{person.phone}</span>
             </a>
           </li>
         )}
         <li>
           <a href={person.linkedin} target="_blank" rel="noopener noreferrer">
             <Icon name="external" />
-            <span><span class="channel-name">LinkedIn</span>{linkedinLabel}</span>
+            <span><span class="channel-name">LinkedIn<span class="visually-hidden">: </span></span>{linkedinLabel}</span>
           </a>
         </li>
       </ul>
