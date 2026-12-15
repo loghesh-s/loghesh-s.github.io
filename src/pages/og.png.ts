@@ -5,24 +5,42 @@ import { person } from '../data/profile';
 
 export const GET: APIRoute = async ({ site }) => {
   const host = site?.host ?? '';
+  const mono = { fontFamily: 'IBM Plex Mono', fontSize: 21, color: '#5c564c' };
   const png = await renderPng(
     h(
       {
-        width: '100%',
-        height: '100%',
+        // Satori sizes boxes without their padding and border, so subtract them here.
+        width: 1200 - 144,
+        height: 630 - 56 - 22,
         flexDirection: 'column',
         justifyContent: 'space-between',
-        background: '#0b1322',
-        color: '#e9eef6',
+        background: '#f4efe6',
+        color: '#1d1b17',
         fontFamily: 'IBM Plex Sans',
-        padding: '72px 84px 0',
+        padding: '56px 72px 0',
+        borderBottom: '22px solid #ff5a1f',
       },
       [
-        h({ fontSize: 30, color: '#abb7c9' }, host),
+        h(
+          {
+            width: 1056,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingTop: 14,
+            paddingBottom: 14,
+            borderTop: '2px solid #1d1b17',
+            borderBottom: '2px solid #1d1b17',
+          },
+          [
+            h(mono, person.role),
+            h(mono, person.location),
+            h({ ...mono, alignItems: 'center' }, [h({ width: 14, height: 14, borderRadius: 7, background: '#ff5a1f', marginRight: 12 }), 'Available']),
+          ],
+        ),
         h({ flexDirection: 'column' }, [
-          h({ fontSize: 156, fontWeight: 600, letterSpacing: -7, lineHeight: 1 }, person.name),
-          h({ fontSize: 48, fontWeight: 600, letterSpacing: -1, color: '#8cc0ff', marginTop: 30 }, person.role),
-          h({ fontSize: 32, color: '#abb7c9', marginTop: 22, marginBottom: 72 }, 'SaaS integrations · REST APIs · SSO (SAML) · Chennai, India'),
+          h({ fontFamily: 'Newsreader', fontSize: 220, letterSpacing: -10, lineHeight: 1, marginLeft: -7 }, person.name),
+          h({ fontSize: 32, color: '#1d1b17', marginTop: 8 }, 'Enterprise SaaS support & implementation · APIs · SSO (SAML)'),
+          h({ ...mono, fontSize: 24, marginTop: 14, marginBottom: 40 }, host),
         ]),
       ],
     ),
