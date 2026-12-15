@@ -1,8 +1,10 @@
 ---
+import '@fontsource-variable/newsreader/opsz.css';
 import '@fontsource-variable/ibm-plex-sans';
 import '@fontsource/ibm-plex-mono/400.css';
 import '../styles/global.css';
 import plexLatin from '@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2?url';
+import newsreaderLatin from '@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2?url';
 import { person, seo, education, skills } from '../data/profile';
 
 interface Props {
@@ -46,12 +48,13 @@ const jsonLd = {
     <meta name="author" content={person.name} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <meta name="theme-color" content="#0b1322" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta name="color-scheme" content="light" />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href={newsreaderLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={plexLatin} as="font" type="font/woff2" crossorigin />
 
     <meta property="og:type" content="profile" />
