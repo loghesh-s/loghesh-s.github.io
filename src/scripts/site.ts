@@ -41,9 +41,55 @@ function setupHeader() {
   const header = document.querySelector<HTMLElement>('[data-header]');
   if (!header) return;
 
-  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+  // Scrolled state, and the thin reading-progress line along the header's foot.
+  const bar = header.querySelector<HTMLElement>('[data-progress]');
+  let ticking = false;
+  const onScroll = () => {
+    ticking = false;
+    header.classList.toggle('is-scrolled', window.scrollY > 8);
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar?.style.setProperty('--p', String(max > 0 ? Math.min(1, window.scrollY / max) : 0));
+  };
   onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(onScroll);
+      }
+    },
+    { passive: true },
+  );
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  // The menu marks the section currently on screen.
+  const navLinks = Array.from(header.querySelectorAll<HTMLAnchorElement>('[data-nav]'));
+  const sections = navLinks
+    .map((l) => document.getElementById(l.dataset.nav!))
+    .filter((s): s is HTMLElement => Boolean(s));
+  if ('IntersectionObserver' in window && sections.length) {
+    const visible = new Map<string, number>();
+    const spy = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => visible.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+        let current = '';
+        let best = 0;
+        visible.forEach((ratio, id) => {
+          if (ratio > best) {
+            best = ratio;
+            current = id;
+          }
+        });
+        navLinks.forEach((l) => {
+          if (l.dataset.nav === current) l.setAttribute('aria-current', 'true');
+          else l.removeAttribute('aria-current');
+        });
+      },
+      { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.01, 0.5, 1] },
+    );
+    sections.forEach((s) => spy.observe(s));
+  }
 
   const button = header.querySelector<HTMLButtonElement>('[data-menu-button]');
   const list = header.querySelector<HTMLElement>('[data-menu]');
@@ -97,6 +143,10 @@ function setupDurations() {
     const start = el.dataset.durationStart!;
     const end = el.dataset.durationEnd || null;
     el.textContent = formatMonths(monthsBetween(start, end));
+  });
+  // Timeline bars: keep each width in proportion to the months, up to today.
+  document.querySelectorAll<HTMLElement>('[data-grow-start]').forEach((el) => {
+    el.style.flexGrow = String(monthsBetween(el.dataset.growStart!, el.dataset.growEnd || null));
   });
 }
 
