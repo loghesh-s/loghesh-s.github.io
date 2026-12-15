@@ -14,18 +14,23 @@ export const h = (style: Style, children?: El | El[] | string): El => ({
   props: { style: { display: 'flex', ...style }, children },
 });
 
-const fontDir = join(process.cwd(), 'node_modules', '@fontsource', 'ibm-plex-sans', 'files');
-let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600; style: 'normal' }[]> | undefined;
+const modules = join(process.cwd(), 'node_modules', '@fontsource');
+type Font = { name: string; data: Buffer; weight: 400 | 500 | 600; style: 'normal' };
+let fonts: Promise<Font[]> | undefined;
 
 function loadFonts() {
-  fonts ??= Promise.all(
-    ([400, 600] as const).map(async (weight) => ({
-      name: 'IBM Plex Sans',
-      data: await readFile(join(fontDir, `ibm-plex-sans-latin-${weight}-normal.woff`)),
-      weight,
-      style: 'normal' as const,
-    })),
-  );
+  const load = async (family: string, dir: string, weight: 400 | 500 | 600): Promise<Font> => ({
+    name: family,
+    data: await readFile(join(modules, dir, 'files', `${dir}-latin-${weight}-normal.woff`)),
+    weight,
+    style: 'normal',
+  });
+  fonts ??= Promise.all([
+    load('Newsreader', 'newsreader', 400),
+    load('IBM Plex Sans', 'ibm-plex-sans', 400),
+    load('IBM Plex Sans', 'ibm-plex-sans', 600),
+    load('IBM Plex Mono', 'ibm-plex-mono', 400),
+  ]);
   return fonts;
 }
 
@@ -47,13 +52,13 @@ export function monogram(size: number, radius: number) {
       height: '100%',
       alignItems: 'center',
       justifyContent: 'center',
-      background: '#0b1322',
+      background: '#1d1b17',
       borderRadius: radius,
-      color: '#5aa2ff',
-      fontFamily: 'IBM Plex Sans',
-      fontWeight: 600,
-      fontSize: Math.round(size * 0.5),
-      letterSpacing: -Math.round(size * 0.03),
+      color: '#f4efe6',
+      fontFamily: 'Newsreader',
+      fontWeight: 400,
+      fontSize: Math.round(size * 0.62),
+      letterSpacing: -Math.round(size * 0.05),
     },
     'LS',
   );
