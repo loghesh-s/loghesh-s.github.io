@@ -1,160 +1,263 @@
 ---
 import { person, facts } from '../data/profile';
-import SystemMap from './SystemMap.astro';
+
+// The name is split into letters only for the entrance animation;
+// screen readers get the plain name from the hidden copy.
+const letters = Array.from(person.name);
 ---
 
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap">
-    <div class="hero-grid">
-      <div class="hero-copy" data-reveal>
-        <h1 id="hero-title" class="title">
-          <span class="name">{person.name}</span><span class="visually-hidden">, </span>
-          <span class="role">{person.role}</span>
-        </h1>
-        <p class="intro">{person.intro}</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="#experience">Explore my experience <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="btn btn-secondary" href="#contact">Contact me</a>
-          {person.resume && (
-            <a class="text-link resume" href={person.resume} download>Download resume (PDF)</a>
-          )}
-        </div>
-        <p class="availability muted">{person.availability}</p>
-      </div>
-      <SystemMap />
-    </div>
+    <p class="masthead meta">
+      <span>{person.role}</span>
+      <span>{person.location}</span>
+      <span class="status"><span class="dot" aria-hidden="true"></span>Available for new roles</span>
+    </p>
 
-    <ul class="facts" role="list" data-reveal>
-      {facts.map((f) => (
-        <li class="fact">
-          <span class="fact-value">{f.value}</span>{' '}
-          <span class="fact-label">{f.label}</span>
-        </li>
-      ))}
-    </ul>
+    <h1 id="hero-title" class="title">
+      <span class="name display" aria-hidden="true">
+        {letters.map((ch, i) => (
+          <span class="ch" style={`--i:${i}`}>{ch === ' ' ? ' ' : ch}</span>
+        ))}
+      </span>
+      <span class="visually-hidden">{person.name}, </span>
+      <span class="role">{person.role}</span>
+    </h1>
+
+    <div class="grid hero-grid">
+      <div class="hero-copy">
+        <p class="lead intro">{person.intro}</p>
+        <p class="availability">
+          Open to <strong>Technical Support Engineer</strong> and <strong>Implementation Engineer</strong> roles in
+          Chennai, Bangalore, Hyderabad or remote (India).
+        </p>
+        <ul class="jump" role="list">
+          <li><a class="link" href="#experience">Experience <span class="arrow arrow-down" aria-hidden="true">↓</span></a></li>
+          <li><a class="link" href="#contact">Contact <span class="arrow arrow-down" aria-hidden="true">↓</span></a></li>
+          <li><a class="link" href={person.linkedin} rel="me noopener" target="_blank">LinkedIn <span class="arrow arrow-ne" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a></li>
+          <li><a class="link" href={person.github} rel="me noopener" target="_blank">GitHub <span class="arrow arrow-ne" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a></li>
+        </ul>
+      </div>
+
+      <ul class="facts" role="list" data-reveal>
+        {facts.map((f) => (
+          <li class="fact">
+            <span class="fact-value">{f.value}</span>
+            <span class="fact-label">{f.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   </div>
 </section>
 
 <style>
   .hero {
-    padding-top: clamp(2rem, 4.5vw, 4rem);
-    padding-bottom: clamp(4.5rem, 8vw, 7rem);
+    padding-top: clamp(1.5rem, 3vw, 2.75rem);
+    padding-bottom: clamp(2rem, 5vw, 4rem);
   }
 
-  .hero-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gap);
-    row-gap: clamp(2.5rem, 6vw, 4rem);
+  /* A journal masthead: three facts set between two rules. */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    padding-block: 0.7rem;
+    border-block: 1px solid var(--rule-strong);
+  }
+
+  .status {
+    display: inline-flex;
     align-items: center;
+    gap: 0.55rem;
   }
 
-  .hero-copy {
-    grid-column: 1 / span 7;
+  .dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal);
   }
 
-  .hero-grid > :global(.system-map) {
-    grid-column: 8 / span 5;
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--signal);
+    animation: ping 2.8s var(--ease-out) infinite;
+  }
+
+  @keyframes ping {
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    70%,
+    100% {
+      transform: scale(3);
+      opacity: 0;
+    }
   }
 
   .title {
-    display: grid;
-    gap: clamp(0.75rem, 1.6vw, 1.25rem);
-    font-weight: 600;
+    display: block;
+    margin-top: clamp(1.25rem, 3vw, 2.5rem);
+    font-weight: inherit;
   }
 
   .name {
-    font-size: var(--fs-display);
-    line-height: 0.92;
+    display: block;
+    font-size: var(--fs-name);
+    font-weight: 400;
+    line-height: 0.82;
     letter-spacing: -0.045em;
     white-space: nowrap;
+    margin-left: -0.05em;
+  }
+
+  .ch {
+    display: inline-block;
+  }
+
+  /* Letters rise into place once, on load. */
+  :global(.js) .ch {
+    animation: rise 1s var(--ease-out) both;
+    animation-delay: calc(120ms + var(--i) * 55ms);
+  }
+
+  /* Transform only, so the name counts as painted from the first frame. */
+  @keyframes rise {
+    from {
+      transform: translateY(0.12em);
+    }
+    to {
+      transform: none;
+    }
   }
 
   .role {
-    font-size: var(--fs-lead);
-    line-height: 1.2;
+    display: block;
+    margin-top: clamp(1.25rem, 2.6vw, 2.5rem);
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: var(--fs-h3);
+    font-weight: 400;
     letter-spacing: -0.015em;
-    color: var(--accent-text);
-    text-wrap: balance;
+    line-height: 1.1;
+  }
+
+  .hero-grid {
+    margin-top: clamp(2.5rem, 5vw, 4.5rem);
+    row-gap: 3rem;
+    align-items: end;
+  }
+
+  .hero-copy {
+    grid-column: 1 / span 6;
+  }
+
+  /* The intro slides up after the name, without ever being invisible. */
+  :global(.js) .hero-copy > * {
+    animation: rise 0.9s var(--ease-out) both;
+  }
+
+  :global(.js) .hero-copy > :nth-child(2) {
+    animation-delay: 0.12s;
+  }
+
+  :global(.js) .hero-copy > :nth-child(3) {
+    animation-delay: 0.24s;
   }
 
   .intro {
-    margin-top: clamp(1.25rem, 2.4vw, 2rem);
-    max-width: 34ch;
-    font-size: var(--fs-lead);
-    line-height: 1.32;
-    letter-spacing: -0.012em;
-    text-wrap: pretty;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.875rem 1rem;
-    margin-top: clamp(1.75rem, 3vw, 2.5rem);
-  }
-
-  .resume {
-    margin-left: 0.25rem;
+    max-width: 36ch;
   }
 
   .availability {
     margin-top: 1.25rem;
-    font-size: var(--fs-small);
-    max-width: 52ch;
+    max-width: 44ch;
+  }
+
+  .availability strong {
+    font-weight: 600;
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    margin-top: 2rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+
+  .jump a {
+    display: inline-block;
+    padding-block: 0.35rem;
   }
 
   .facts {
+    grid-column: 8 / -1;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--gap);
-    margin-top: clamp(3rem, 5vw, 4.5rem);
-    list-style: none;
+    gap: 0;
   }
 
   .fact {
     display: grid;
-    align-content: start;
-    gap: 0.75rem;
-    padding: clamp(1.25rem, 2.2vw, 2rem);
-    background: var(--ground-2);
-    border-radius: var(--radius);
+    grid-template-columns: minmax(6.5ch, auto) 1fr;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding-block: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .fact:last-child {
+    border-bottom: 1px solid var(--rule);
   }
 
   .fact-value {
-    font-size: var(--fs-h2);
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(2.75rem, 4.4vw, 4.25rem);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    font-variant-numeric: lining-nums;
   }
 
   .fact-label {
-    max-width: 26ch;
-    line-height: 1.45;
+    color: var(--ink-2);
+    max-width: 28ch;
   }
 
-  @media (max-width: 959.98px) {
+  @media (max-width: 899.98px) {
     .hero-copy,
-    .hero-grid > :global(.system-map) {
+    .facts {
       grid-column: 1 / -1;
     }
-
-    .hero-grid > :global(.system-map) {
-      max-width: 680px;
-    }
   }
 
-  @media (max-width: 719.98px) {
-    .facts {
-      grid-template-columns: 1fr;
+  @media (max-width: 599.98px) {
+    .masthead {
+      flex-direction: column;
     }
-  }
 
-  @media (max-width: 380px) {
     .name {
-      white-space: normal;
+      letter-spacing: -0.04em;
+    }
+
+    .fact {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot::after {
+      display: none;
     }
   }
 </style>

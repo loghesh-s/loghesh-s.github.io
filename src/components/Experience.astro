@@ -2,279 +2,313 @@
 import { experience } from '../data/profile';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const now = new Date();
-const toIndex = (ym: string | null) => {
-  if (!ym) return now.getFullYear() * 12 + now.getMonth() + now.getDate() / 31;
-  const [y, m] = ym.split('-').map(Number);
-  return y * 12 + (m - 1);
-};
 const label = (ym: string | null) => {
   if (!ym) return 'Present';
   const [y, m] = ym.split('-').map(Number);
   return `${MONTHS[m - 1]} ${y}`;
 };
-// Inclusive month count, the way LinkedIn shows time in a role.
-const duration = (start: string, end: string | null) => {
+const monthsBetween = (start: string, end: string | null) => {
   const [sy, sm] = start.split('-').map(Number);
+  const now = new Date();
   const [ey, em] = end ? end.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1];
-  const total = (ey - sy) * 12 + (em - sm) + 1;
-  const y = Math.floor(total / 12);
-  const m = total % 12;
-  return [y && `${y} ${y === 1 ? 'yr' : 'yrs'}`, m && `${m} ${m === 1 ? 'mo' : 'mos'}`].filter(Boolean).join(' ');
+  return (ey - sy) * 12 + (em - sm) + 1;
 };
 
-const jobs = [...experience].sort((a, b) => toIndex(a.start) - toIndex(b.start));
-const min = toIndex(jobs[0].start);
-const max = toIndex(null);
-const pct = (v: number) => ((v - min) / (max - min)) * 100;
+// Oldest first for the scale; newest first for the entries.
+const chronological = [...experience].reverse();
+const first = chronological[0].start;
+const firstYear = Number(first.split('-')[0]);
+const thisYear = new Date().getFullYear();
+const years = Array.from({ length: thisYear - firstYear }, (_, i) => firstYear + 1 + i);
+const total = monthsBetween(first, null);
+const at = (y: number) => ((monthsBetween(first, `${y}-01`) - 1) / total) * 100;
 
-const segments = jobs.map((j) => ({
-  company: j.company,
-  current: !j.end,
-  left: pct(toIndex(j.start)),
-  width: pct(toIndex(j.end)) - pct(toIndex(j.start)),
-}));
-
-const ticks: { label: string; pos: number }[] = [];
-for (let y = Math.floor(min / 12) + 1; y * 12 < max; y++) {
-  const pos = pct(y * 12);
-  if (pos > 4 && pos < 90) ticks.push({ label: String(y), pos });
-}
-
-const timelineLabel =
-  'Timeline: ' + jobs.map((j) => `${j.company}, ${label(j.start)} to ${label(j.end)}`).join('; ');
+// Group each role's responsibilities by area, keeping the order they first appear in.
+const grouped = (points: { area: string; text: string }[]) => {
+  const map = new Map<string, string[]>();
+  points.forEach((p) => map.set(p.area, [...(map.get(p.area) ?? []), p.text]));
+  return Array.from(map, ([area, items]) => ({ area, items }));
+};
 ---
 
 <section id="experience" class="section experience" aria-labelledby="experience-title">
   <div class="wrap">
-    <div class="grid head" data-reveal>
-      <h2 id="experience-title" class="h2">Experience</h2>
-      <p class="lead">
-        3+ years in IT support: L2 SaaS support and implementation at Foundever, after L1/L2 network support at Movate.
+    <div class="grid head">
+      <h2 id="experience-title" class="section-title">Experience</h2>
+      <p class="lead head-lead" data-reveal>
+        Support work since September 2023: first enterprise wireless networks, then the enterprise customers of a cloud SaaS platform.
       </p>
     </div>
 
-    <figure class="timeline" data-reveal>
-      <div class="seg-labels" aria-hidden="true">
-        {segments.map((s) => (
-          <span style={`left:${s.left.toFixed(2)}%`}>{s.company}</span>
+    <figure class="scale" data-reveal data-scale-start={first}>
+      <div class="bars">
+        {chronological.map((job) => (
+          <div
+            class:list={['bar', { current: !job.end }]}
+            style={`flex-grow:${monthsBetween(job.start, job.end)}`}
+            data-grow-start={job.start}
+            data-grow-end={job.end ?? ''}
+          >
+            <span class="bar-label meta">{job.company}</span>
+          </div>
         ))}
       </div>
-      <div class="track" role="img" aria-label={timelineLabel}>
-        {segments.map((s) => (
-          <span class:list={['seg', { current: s.current }]} style={`left:${s.left.toFixed(2)}%;width:${s.width.toFixed(2)}%`} />
-        ))}
+      <div class="ticks meta muted" aria-hidden="true">
+        <span class="tick-start">{label(first)}</span>
+        {years.map((y) => <span class="tick" style={`left:${at(y).toFixed(2)}%`}>{y}</span>)}
+        <span class="tick-end">Today</span>
       </div>
-      <div class="ticks" aria-hidden="true">
-        {ticks.map((t) => (
-          <span style={`left:${t.pos.toFixed(2)}%`}>{t.label}</span>
-        ))}
-        <span class="now">Now</span>
-      </div>
+      <figcaption class="visually-hidden">
+        Timeline: {chronological.map((j) => `${j.company}, ${label(j.start)} to ${label(j.end)}`).join('; ')}.
+      </figcaption>
     </figure>
 
-    <div class="jobs">
-      {[...experience].map((job) => (
-        <article class:list={['job', 'grid', { current: !job.end }]} data-reveal>
-          <div class="job-meta">
-            <p class="company">{job.company}</p>
-            {job.legalName && <p class="muted small">{job.legalName}</p>}
-            <p class="dates">
-              {label(job.start)} – {label(job.end)}
-            </p>
-            <p class="muted small" data-duration-start={job.start} data-duration-end={job.end ?? ''}>
-              {duration(job.start, job.end)}
-            </p>
-          </div>
-          <div class="job-body">
-            <h3>{job.title}</h3>
-            <p class="client">Client: {job.client}</p>
-            <p class="summary">{job.summary}</p>
-            <ul class:list={['points', { two: job.points.length > 4 }]}>
-              {job.points.map((p) => <li>{p}</li>)}
-            </ul>
-          </div>
-        </article>
+    <ol class="jobs" role="list">
+      {experience.map((job) => (
+        <li class="job">
+          <article class="grid job-grid" aria-labelledby={`job-${job.company.toLowerCase()}`}>
+            <div class="when" data-reveal>
+              <p class="dates">
+                <time datetime={job.start}>{label(job.start)}</time>
+                <span aria-hidden="true"> – </span><span class="visually-hidden"> to </span>
+                {job.end ? <time datetime={job.end}>{label(job.end)}</time> : <span>Present</span>}
+              </p>
+              <p class="meta muted" data-duration-start={job.start} data-duration-end={job.end ?? ''}></p>
+            </div>
+
+            <div class="what">
+              <header class="job-head" data-reveal>
+                <h3 id={`job-${job.company.toLowerCase()}`} class="company">{job.company}</h3>
+                <p class="role-line">
+                  <span class="title">{job.title}</span>
+                  <span class="meta muted">Client: {job.client}</span>
+                  {job.legalName && <span class="meta muted">{job.legalName}</span>}
+                </p>
+                <p class="lead summary">{job.summary}</p>
+              </header>
+
+              <div class="areas" data-reveal>
+                {grouped(job.points).map((g) => (
+                  <section class="area" aria-label={g.area}>
+                    <h4 class="area-name">{g.area}</h4>
+                    <ul role="list" class="area-list">
+                      {g.items.map((t) => <li>{t}</li>)}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </div>
+          </article>
+        </li>
       ))}
-    </div>
+    </ol>
   </div>
 </section>
 
 <style>
   .head {
-    row-gap: 1.25rem;
+    row-gap: 1.5rem;
     align-items: end;
   }
 
-  .head .h2 {
-    grid-column: 1 / span 5;
+  .head h2 {
+    grid-column: 1 / span 6;
   }
 
-  .head .lead {
-    grid-column: 6 / span 6;
-    max-width: 38ch;
+  .head-lead {
+    grid-column: 7 / -1;
+    max-width: 40ch;
   }
 
-  /* Timeline bar: real dates, drawn to scale */
-  .timeline {
-    margin-top: clamp(3rem, 6vw, 4.5rem);
-    display: grid;
-    gap: 0.6rem;
+  /* The timeline, drawn to scale: each bar's width is the months in that role. */
+  .scale {
+    margin-top: clamp(2.5rem, 5vw, 4.5rem);
   }
 
-  .seg-labels,
+  .bars {
+    display: flex;
+    gap: 3px;
+    height: 46px;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-inline: 0.75rem;
+    background: var(--paper-3);
+    transform-origin: left;
+  }
+
+  .bar.current {
+    background: var(--signal);
+  }
+
+  .bar-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.js) .scale .bar {
+    transform: scaleX(0);
+    transition: transform 1.2s var(--ease-out);
+  }
+
+  :global(.js) .scale.is-in .bar {
+    transform: none;
+  }
+
+  :global(.js) .scale.is-in .bar.current {
+    transition-delay: 0.25s;
+  }
+
   .ticks {
     position: relative;
-    height: 1.6em;
+    height: 1.5rem;
+    margin-top: 0.6rem;
   }
 
-  .seg-labels span,
-  .ticks span {
+  .ticks > span {
     position: absolute;
     top: 0;
     white-space: nowrap;
   }
 
-  .seg-labels span {
-    font-weight: 600;
+  .tick {
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--rule-strong);
   }
 
-  .ticks span {
-    color: var(--ink-2);
-    font-size: var(--fs-small);
-    transform: translateX(-50%);
+  .tick-start {
+    left: 0;
   }
 
-  .ticks .now {
+  .tick-end {
     right: 0;
-    transform: none;
   }
 
-  .track {
-    position: relative;
-    height: 16px;
-    background: var(--ground-2);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-
-  .seg {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    background: #3a5a88;
-    transform-origin: left;
-  }
-
-  .seg.current {
-    background: var(--accent);
-  }
-
-  .js .timeline .seg {
-    transform: scaleX(0);
-    transition: transform 1.1s var(--ease-out) 0.25s;
-  }
-
-  .js .timeline.is-in .seg,
-  :global(.reveal-all) .timeline .seg {
-    transform: scaleX(1);
-  }
-
-  .js .timeline.is-in .seg.current {
-    transition-delay: 0.6s;
-  }
-
-  /* Roles */
   .jobs {
-    display: grid;
-    gap: var(--gap);
-    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    margin-top: clamp(3rem, 6vw, 5rem);
   }
 
   .job {
-    padding: clamp(1.5rem, 3vw, 2.75rem);
-    background: var(--ground-2);
-    border-radius: var(--radius);
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .job-grid {
     row-gap: 1.5rem;
   }
 
-  .job-meta {
+  .when {
     grid-column: 1 / span 3;
     display: grid;
+    gap: 0.4rem;
     align-content: start;
-    gap: 0.3rem;
-  }
-
-  .company {
-    font-size: var(--fs-lead);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
   }
 
   .dates {
-    margin-top: 0.9rem;
-    font-weight: 500;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.375rem, 1.6vw, 1.75rem);
+    letter-spacing: -0.01em;
+    line-height: 1.15;
   }
 
-  .job-body {
-    grid-column: 4 / span 9;
+  .what {
+    grid-column: 4 / -1;
     display: grid;
-    align-content: start;
-    gap: 0.6rem;
+    gap: clamp(2rem, 3.5vw, 3rem);
   }
 
-  .job-body h3 {
-    font-size: var(--fs-lead);
+  .job-head {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .company {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(2.75rem, 5.2vw, 5rem);
+    font-weight: 400;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
+  }
+
+  .role-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .title {
     font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-  }
-
-  .client {
-    color: var(--accent-text);
-    font-weight: 500;
   }
 
   .summary {
-    max-width: 62ch;
+    max-width: 46ch;
   }
 
-  .points {
-    margin-top: 0.9rem;
-    padding-left: 1.15rem;
+  .areas {
     display: grid;
-    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.75rem, 3vw, 2.5rem) var(--gap);
   }
 
-  .points.two {
-    display: block;
-    columns: 2 22rem;
-    column-gap: calc(var(--gap) * 1.75);
+  .area {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--rule);
   }
 
-  .points.two li {
-    break-inside: avoid;
-    margin-bottom: 0.7rem;
+  .area-name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1rem;
+    font-weight: 600;
   }
 
-  .points li::marker {
-    color: var(--accent);
+  .area-name::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--signal);
+    flex: none;
   }
 
-  @media (max-width: 959.98px) {
-    .head .h2,
-    .head .lead,
-    .job-meta,
-    .job-body {
+  .area-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 899.98px) {
+    .head h2,
+    .head-lead,
+    .when,
+    .what {
       grid-column: 1 / -1;
+    }
+
+    .when {
+      grid-auto-flow: column;
+      justify-content: start;
+      align-items: baseline;
+      gap: 1rem;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .js .timeline .seg {
-      transform: none;
-      transition: none;
+  @media (max-width: 599.98px) {
+    .areas {
+      grid-template-columns: 1fr;
+    }
+
+    .tick:not(:last-of-type) {
+      display: none;
     }
   }
 </style>

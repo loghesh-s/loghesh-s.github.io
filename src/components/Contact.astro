@@ -1,37 +1,34 @@
 ---
 import { contact, person } from '../data/profile';
-import Icon from './Icon.astro';
 
 const hasKey = Boolean(contact.web3formsKey);
 const tel = person.phone.replace(/[^+\d]/g, '');
 const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
+const githubLabel = person.github.replace(/^https?:\/\/(www\.)?/, '');
 ---
 
-<section id="contact" class="section contact" aria-labelledby="contact-title">
+<section id="contact" class="section contact on-signal" aria-labelledby="contact-title">
   <div class="wrap grid">
     <div class="copy" data-reveal>
-      <h2 id="contact-title" class="h2">{contact.heading}</h2>
+      <h2 id="contact-title" class="section-title heading">{contact.heading}</h2>
       <p class="lead">{contact.text}</p>
+      <p class="email-line">
+        <a class="email link" href={`mailto:${person.email}`}>{person.email}</a>
+      </p>
       <ul class="channels" role="list">
-        <li>
-          <a href={`mailto:${person.email}`}>
-            <Icon name="mail" />
-            <span><span class="channel-name">Email<span class="visually-hidden">: </span></span>{person.email}</span>
-          </a>
-        </li>
         {person.showPhone && (
           <li>
-            <a href={`tel:${tel}`}>
-              <Icon name="phone" />
-              <span><span class="channel-name">Phone<span class="visually-hidden">: </span></span>{person.phone}</span>
-            </a>
+            <span class="meta">Phone</span>
+            <a class="link" href={`tel:${tel}`}>{person.phone}</a>
           </li>
         )}
         <li>
-          <a href={person.linkedin} target="_blank" rel="noopener noreferrer">
-            <Icon name="external" />
-            <span><span class="channel-name">LinkedIn<span class="visually-hidden">: </span></span>{linkedinLabel}</span>
-          </a>
+          <span class="meta">LinkedIn</span>
+          <a class="link" href={person.linkedin} target="_blank" rel="me noopener noreferrer">{linkedinLabel} <span class="arrow arrow-ne" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
+        </li>
+        <li>
+          <span class="meta">GitHub</span>
+          <a class="link" href={person.github} target="_blank" rel="me noopener noreferrer">{githubLabel} <span class="arrow arrow-ne" aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
         </li>
       </ul>
     </div>
@@ -46,12 +43,12 @@ const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
       enctype={hasKey ? undefined : 'text/plain'}
     >
       <div class="form-inner" data-reveal>
-        <h3 class="form-title">Send a message</h3>
+        <h3 class="form-title">Or send a message from here</h3>
         {hasKey && <input type="hidden" name="access_key" value={contact.web3formsKey} />}
         {hasKey && <input type="hidden" name="subject" value={`Portfolio message for ${person.name}`} />}
         <input type="checkbox" name="botcheck" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
 
-        <div class="row">
+        <div class="pair">
           <div class="field">
             <label for="f-name">Your name</label>
             <input id="f-name" name="name" type="text" autocomplete="name" required />
@@ -70,8 +67,8 @@ const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
           <textarea id="f-message" name="message" rows="5" required></textarea>
         </div>
         <div class="submit-row">
-          <button class="btn btn-primary" type="submit">Send message <span class="arrow" aria-hidden="true">→</span></button>
-          <p class="status small" role="status" aria-live="polite" data-status></p>
+          <button class="btn" type="submit">Send message <span class="arrow" aria-hidden="true">→</span></button>
+          <p class="status" role="status" aria-live="polite" data-status></p>
         </div>
       </div>
     </form>
@@ -145,84 +142,87 @@ const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
 
 <style>
   .contact {
-    background: var(--field-blue);
+    padding-block: clamp(6rem, 12vw, 11rem);
   }
 
   .grid {
-    row-gap: 3rem;
+    row-gap: 3.5rem;
     align-items: start;
   }
 
   .copy {
-    grid-column: 1 / span 6;
+    grid-column: 1 / span 7;
     display: grid;
-    gap: clamp(1.5rem, 3vw, 2.25rem);
+    gap: 1.75rem;
+    align-content: start;
+  }
+
+  .heading {
+    font-size: clamp(2.75rem, 6vw, 5.75rem);
+    max-width: 16ch;
   }
 
   .copy .lead {
-    max-width: 34ch;
+    max-width: 40ch;
+  }
+
+  .email {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.625rem, 3.2vw, 3rem);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+    background-size: 0% 2px, 100% 2px;
+  }
+
+  .email:hover,
+  .email:focus-visible {
+    background-size: 100% 2px, 100% 2px;
   }
 
   .channels {
     display: grid;
     gap: 0.6rem;
-    list-style: none;
     margin-top: 0.5rem;
   }
 
   .channels a {
-    display: flex;
-    align-items: center;
+    justify-self: start;
+  }
+
+  .channels li {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    align-items: baseline;
     gap: 1rem;
-    padding: 1rem 1.15rem;
-    background: rgb(255 255 255 / 0.06);
-    border-radius: var(--radius);
-    text-decoration: none;
-    font-weight: 500;
-    word-break: break-word;
-    transition:
-      background-color 0.2s var(--ease-out),
-      transform 0.2s var(--ease-out);
-  }
-
-  .channels a:hover {
-    background: rgb(255 255 255 / 0.11);
-    transform: translateX(4px);
-  }
-
-  .channels :global(.icon) {
-    flex: none;
-    color: var(--accent-text);
-  }
-
-  .channel-name {
-    display: block;
-    font-size: var(--fs-small);
-    font-weight: 400;
-    color: var(--ink-2);
+    font-size: 1.125rem;
   }
 
   .form {
-    grid-column: 8 / span 5;
+    grid-column: 9 / -1;
   }
 
   .form-inner {
     display: grid;
     gap: 1.1rem;
-    padding: clamp(1.5rem, 3vw, 2.5rem);
-    background: var(--ground);
-    border-radius: var(--radius);
+    padding: clamp(1.5rem, 2.6vw, 2.25rem);
+    background: var(--paper);
+    color: var(--ink);
+    --rule-strong: rgb(29 27 23 / 0.55);
+    --ink-2: #5c564c;
   }
 
   .form-title {
-    font-size: var(--fs-lead);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: 1.625rem;
+    font-weight: 400;
     letter-spacing: -0.015em;
-    line-height: 1.2;
-    margin-bottom: 0.25rem;
+    line-height: 1.15;
   }
 
-  .row {
+  .pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.1rem;
@@ -234,78 +234,81 @@ const linkedinLabel = person.linkedin.replace(/^https?:\/\/(www\.)?/, '');
   }
 
   label {
+    font-size: 0.9375rem;
     font-weight: 500;
-    font-size: 1rem;
   }
 
-  input,
+  input:not([type='checkbox']),
   textarea {
     width: 100%;
     min-height: 48px;
-    padding: 0.75rem 0.9rem;
-    background: var(--ground-2);
-    border: 1px solid #2d3f5c;
-    border-radius: var(--radius);
-    color: var(--ink);
-    font-size: 1rem;
-    line-height: 1.4;
-    transition:
-      border-color 0.15s,
-      background-color 0.15s;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0;
+    background: #fbf8f2;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
 
   textarea {
     resize: vertical;
-    min-height: 140px;
+    min-height: 8rem;
   }
 
-  input:hover,
+  input:not([type='checkbox']):hover,
   textarea:hover {
-    border-color: #3f5a83;
+    border-color: var(--ink);
   }
 
   input:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-    border-color: var(--accent);
-    background: var(--ground-3);
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px var(--signal);
   }
 
   .submit-row {
     display: grid;
-    gap: 0.9rem;
+    gap: 0.75rem;
     justify-items: start;
-    margin-top: 0.35rem;
   }
 
-  .btn[disabled] {
-    opacity: 0.6;
-    cursor: progress;
+  .status {
+    font-size: 0.9375rem;
   }
 
   .status:empty {
     display: none;
   }
 
-  .status[data-kind='ok'] {
-    color: #9fdcb9;
-  }
-
   .status[data-kind='error'] {
-    color: #ffc0a8;
+    color: #9b1c1c;
   }
 
-  @media (max-width: 959.98px) {
+  @media (max-width: 1099.98px) {
+    .copy {
+      grid-column: 1 / span 6;
+    }
+
+    .form {
+      grid-column: 7 / -1;
+    }
+  }
+
+  @media (max-width: 899.98px) {
     .copy,
     .form {
       grid-column: 1 / -1;
     }
   }
 
-  @media (max-width: 520px) {
-    .row {
+  @media (max-width: 599.98px) {
+    .pair {
       grid-template-columns: 1fr;
+    }
+
+    .channels li {
+      grid-template-columns: 1fr;
+      gap: 0.1rem;
     }
   }
 </style>

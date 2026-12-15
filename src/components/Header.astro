@@ -3,34 +3,35 @@ import { person } from '../data/profile';
 
 const links = [
   { href: '#about', label: 'About' },
-  { href: '#skills', label: 'Skills' },
+  { href: '#expertise', label: 'Expertise' },
   { href: '#experience', label: 'Experience' },
-  { href: '#troubleshooting', label: 'Troubleshooting' },
+  { href: '#case-notes', label: 'Case notes' },
   { href: '#education', label: 'Education' },
 ];
 ---
 
 <header class="site-header" data-header>
   <div class="wrap bar">
-    <a class="wordmark" href="#top">{person.name}</a>
+    <a class="wordmark" href="#top" aria-label={`${person.name}, back to top`}>{person.name}</a>
     <nav class="nav" aria-label="Main">
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-menu" data-menu-button hidden>
         <span class="menu-icon" aria-hidden="true"><span></span><span></span></span>
-        Menu
+        <span class="menu-label">Menu</span>
       </button>
       <ul id="site-menu" class="menu" role="list" data-menu>
         {links.map((l) => (
           <li>
-            <a href={l.href}>{l.label}</a>
+            <a class="menu-link" href={l.href} data-nav={l.href.slice(1)}>{l.label}</a>
           </li>
         ))}
         <li class="menu-contact">
-          <a href="#contact">Contact</a>
+          <a class="menu-link" href="#contact" data-nav="contact">Contact</a>
         </li>
       </ul>
     </nav>
-    <a class="btn btn-primary header-cta" href="#contact">Contact</a>
+    <a class="btn header-cta" href="#contact">Get in touch <span class="arrow arrow-down" aria-hidden="true">↓</span></a>
   </div>
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
 </header>
 
 <style>
@@ -38,12 +39,12 @@ const links = [
     position: sticky;
     top: 0;
     z-index: 50;
-    background: var(--ground);
-    transition: background-color 0.25s var(--ease-out);
+    background: var(--paper);
+    transition: box-shadow 0.25s var(--ease-out);
   }
 
   .site-header.is-scrolled {
-    background: var(--ground-2);
+    box-shadow: 0 1px 0 var(--rule);
   }
 
   .bar {
@@ -54,52 +55,78 @@ const links = [
   }
 
   .wordmark {
-    font-weight: 600;
-    font-size: 1.1875rem;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: 1.5rem;
+    font-weight: 450;
     letter-spacing: -0.02em;
     text-decoration: none;
     margin-right: auto;
-    white-space: nowrap;
   }
 
   .menu {
     display: flex;
     gap: clamp(1rem, 2.2vw, 2.25rem);
-    list-style: none;
   }
 
-  .menu a {
+  .menu-link {
+    position: relative;
     display: inline-block;
     padding-block: 0.5rem;
-    color: var(--ink);
-    font-size: 1rem;
-    font-weight: 500;
+    font-size: 0.9375rem;
+    font-weight: 450;
     text-decoration: none;
-    position: relative;
   }
 
-  .menu a::after {
+  /* Hover: a line draws in under the link. Current section: the line stays, in orange. */
+  .menu-link::after {
     content: '';
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0.2rem;
-    height: 2px;
-    background: var(--accent);
+    bottom: 0.3rem;
+    height: 1.5px;
+    background: currentColor;
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 0.25s var(--ease-out);
+    transition: transform 0.4s var(--ease-out);
   }
 
-  .menu a:hover::after,
-  .menu a:focus-visible::after {
+  .menu-link:hover::after,
+  .menu-link:focus-visible::after {
     transform: scaleX(1);
   }
 
+  .menu-link[aria-current='true']::after {
+    transform: scaleX(1);
+    background: var(--signal);
+    height: 2px;
+  }
+
+  .menu-contact {
+    display: none;
+  }
+
   .header-cta {
-    min-height: 44px;
-    padding-inline: 1.15em;
-    font-size: 1rem;
+    min-height: 42px;
+    padding: 0.55em 1.05em;
+    font-size: 0.9375rem;
+  }
+
+  .progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
   }
 
   .menu-button {
@@ -107,108 +134,102 @@ const links = [
     align-items: center;
     gap: 0.6rem;
     min-height: 44px;
-    padding: 0 0.9rem;
+    padding: 0 0.25rem;
     border: 0;
-    border-radius: var(--radius);
-    background: var(--ground-3);
-    font-weight: 500;
+    background: none;
     cursor: pointer;
+    font-weight: 500;
+  }
+
+  .menu-button[hidden] {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .menu-button {
+      display: none;
+    }
   }
 
   .menu-icon {
     display: grid;
-    gap: 5px;
-    width: 18px;
+    gap: 6px;
+    width: 22px;
   }
 
   .menu-icon span {
     display: block;
-    height: 2px;
+    height: 1.5px;
     background: currentColor;
-    transition: transform 0.25s var(--ease-out);
+    transition: transform 0.3s var(--ease-out);
   }
 
-  .menu-open .menu-icon span:first-child {
-    transform: translateY(3.5px) rotate(45deg);
-  }
-
-  .menu-open .menu-icon span:last-child {
-    transform: translateY(-3.5px) rotate(-45deg);
-  }
-
-  /* Wide screens: plain links, no menu button */
-  @media (min-width: 960px) {
-    .menu-button {
-      display: none !important;
-    }
-  }
-
-  /* Small screens without JavaScript: links scroll sideways under the name */
-  @media (max-width: 959.98px) {
-    .bar {
-      flex-wrap: wrap;
-      row-gap: 0;
-    }
-
-    .nav {
-      order: 3;
-      width: 100%;
-      overflow-x: auto;
-    }
-
-    .menu {
-      padding-bottom: 0.5rem;
-    }
-
-    .menu a {
-      white-space: nowrap;
-    }
-
-    /* With JavaScript: the menu button opens a full-width panel */
-    .has-menu .nav {
-      order: 0;
-      width: auto;
-      overflow: visible;
-    }
-
-    .has-menu .menu {
-      display: none;
+  /* Phones and small tablets: the links fold into a menu (only once the script runs). */
+  @media (max-width: 899.98px) {
+    .site-header.has-menu .menu {
       position: absolute;
+      top: 100%;
       left: 0;
       right: 0;
-      top: 100%;
+      display: none;
       flex-direction: column;
       gap: 0;
-      padding: 0.5rem var(--margin) 1.25rem;
-      background: var(--ground-2);
+      padding: 0.5rem var(--margin) 1.5rem;
+      background: var(--paper);
+      box-shadow: 0 1px 0 var(--rule), 0 24px 40px -24px rgb(29 27 23 / 0.35);
     }
 
-    .has-menu.menu-open .menu {
+    .site-header.menu-open .menu {
       display: flex;
     }
 
-    .has-menu .menu a {
+    .site-header.has-menu .menu-link {
       display: block;
-      padding-block: 0.85rem;
-      font-size: 1.25rem;
+      padding-block: 0.9rem;
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 420;
+      letter-spacing: -0.02em;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .has-menu .menu a::after {
-      display: none;
-    }
-  }
-
-  .menu-contact {
-    display: none;
-  }
-
-  @media (max-width: 420px) {
-    .header-cta {
+    .site-header.has-menu .menu-link::after {
       display: none;
     }
 
-    .menu-contact {
+    .site-header.has-menu .menu-link[aria-current='true'] {
+      color: var(--signal-text);
+    }
+
+    .site-header.has-menu .menu-contact {
       display: block;
+    }
+
+    .site-header.has-menu .header-cta {
+      display: none;
+    }
+
+    .site-header.menu-open .menu-icon span:first-child {
+      transform: translateY(3.75px) rotate(45deg);
+    }
+
+    .site-header.menu-open .menu-icon span:last-child {
+      transform: translateY(-3.75px) rotate(-45deg);
+    }
+
+    /* Without JavaScript the links stay visible and simply wrap. */
+    .site-header:not(.has-menu) .bar {
+      flex-wrap: wrap;
+      padding-block: 0.5rem;
+    }
+
+    .site-header:not(.has-menu) .menu {
+      flex-wrap: wrap;
+      column-gap: 1rem;
+    }
+
+    .site-header:not(.has-menu) .header-cta {
+      display: none;
     }
   }
 </style>

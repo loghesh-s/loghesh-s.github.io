@@ -1,0 +1,498 @@
+---
+import { cases, casesIntro } from '../data/profile';
+
+// Margin-note markers are letters, so they never clash with line numbers.
+const mark = (i: number) => String.fromCharCode(97 + i);
+const noteFor = (c: (typeof cases)[number], line: number) => c.trace.notes.findIndex((n) => n.line === line);
+---
+
+<section id="case-notes" class="section case-notes on-night" aria-labelledby="cases-title">
+  <div class="wrap">
+    <div class="grid head">
+      <h2 id="cases-title" class="section-title">Case notes</h2>
+      <p class="lead head-lead" data-reveal>{casesIntro} Pick the problem you’re looking at.</p>
+    </div>
+
+    <div class="journal" data-cases>
+      <nav class="index" aria-label="Case notes">
+        <ol role="list" data-tablist>
+          {cases.map((c, i) => (
+            <li>
+              <a class="tab" href={`#case-${c.id}`} data-tab={c.id}>
+                <span class="tab-no meta">Entry {i + 1}</span>
+                <span class="tab-text">{c.tab}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div class="entries">
+        {cases.map((c, i) => (
+          <div id={`case-${c.id}`} class="entry" role="region" data-panel={c.id} aria-labelledby={`case-${c.id}-title`}>
+            <header class="entry-head">
+              <p class="meta muted">Entry {i + 1} of {cases.length}</p>
+              <h3 id={`case-${c.id}-title`} class="entry-title">{c.title}</h3>
+              <p class="lead symptom">{c.symptom}</p>
+            </header>
+
+            <figure class="trace">
+              <figcaption class="meta muted">{c.trace.caption}</figcaption>
+              <div class="trace-body">
+                {c.trace.kind === 'list' ? (
+                  <ul class="symptoms" role="list">
+                    {c.trace.lines.map((l) => <li>{l}</li>)}
+                  </ul>
+                ) : (
+                  <pre class="code" tabindex="0" aria-label={c.trace.caption}><code>{c.trace.lines.map((l, k) => {
+                    const n = noteFor(c, k + 1);
+                    return (
+                      <span class="ln" data-line={k + 1} data-note={n >= 0 ? mark(n) : undefined}><span class="ln-no" aria-hidden="true">{k + 1}</span><span class="ln-text">{l || ' '}</span>{n >= 0 && <span class="ln-mark" aria-hidden="true">{mark(n)}</span>}</span>
+                    );
+                  })}</code></pre>
+                )}
+                {c.trace.notes.length > 0 && (
+                  <ol class="notes" role="list">
+                    {c.trace.notes.map((n, k) => (
+                      <li class="note" data-for={mark(k)} tabindex="0">
+                        <span class="note-mark" aria-hidden="true">{mark(k)}</span>
+                        <p><span class="visually-hidden">Note on line {n.line}: </span>{n.text}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </figure>
+
+            <div class="work">
+              <div class="steps">
+                <h4 id={`case-${c.id}-steps`} class="work-title">How I work it</h4>
+                <ol class="step-list">
+                  {c.steps.map((s) => <li>{s}</li>)}
+                </ol>
+              </div>
+              <div class="fix">
+                <h4 id={`case-${c.id}-fix`} class="work-title">Usually fixed by</h4>
+                <p>{c.fixes}</p>
+                <p class="tools meta muted">Tools: {c.tools.join(' / ')}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Turns the journal index into tabs. Without JavaScript every entry is shown,
+  // one after another, and the index works as plain links.
+  const root = document.querySelector<HTMLElement>('[data-cases]');
+  if (root) {
+    const section = document.getElementById('case-notes');
+    const list = root.querySelector<HTMLElement>('[data-tablist]')!;
+    const tabs = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-panel]'));
+    const wide = window.matchMedia('(min-width: 900px)');
+
+    root.classList.add('is-tabs');
+    list.setAttribute('role', 'tablist');
+    list.setAttribute('aria-label', 'Case notes');
+    list.setAttribute('aria-orientation', 'vertical');
+
+    tabs.forEach((tab) => {
+      const id = tab.dataset.tab!;
+      tab.id = `tab-${id}`;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', `case-${id}`);
+      tab.parentElement?.setAttribute('role', 'presentation');
+    });
+    panels.forEach((panel) => {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', `tab-${panel.dataset.panel}`);
+      panel.tabIndex = -1;
+    });
+
+    const select = (id: string, { focus = false, reveal = false } = {}) => {
+      const tab = tabs.find((t) => t.dataset.tab === id) ?? tabs[0];
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach((p) => {
+        const on = p.dataset.panel === tab.dataset.tab;
+        p.hidden = !on;
+        p.classList.toggle('is-active', on);
+      });
+      if (focus) tab.focus();
+      // On phones the entry sits below the index, so bring it into view.
+      if (reveal) {
+        const panel = panels.find((p) => p.dataset.panel === tab.dataset.tab);
+        const target = wide.matches ? section : panel;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    const idFromHash = (hash: string) => (hash.startsWith('#case-') ? hash.slice(6) : '');
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', (e) => {
+        e.preventDefault();
+        select(tab.dataset.tab!, { reveal: !wide.matches });
+        history.replaceState(null, '', `#case-${tab.dataset.tab}`);
+      });
+      tab.addEventListener('keydown', (e) => {
+        const keys: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+        let next = -1;
+        if (e.key in keys) next = (i + keys[e.key] + tabs.length) % tabs.length;
+        if (e.key === 'Home') next = 0;
+        if (e.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        e.preventDefault();
+        select(tabs[next].dataset.tab!, { focus: true });
+      });
+    });
+
+    // Links elsewhere on the page (the systems figure) open the matching entry.
+    document.addEventListener('click', (e) => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#case-"]');
+      if (!link || root.contains(link)) return;
+      const id = idFromHash(link.getAttribute('href')!);
+      if (!tabs.some((t) => t.dataset.tab === id)) return;
+      e.preventDefault();
+      select(id, { reveal: true });
+      history.replaceState(null, '', `#case-${id}`);
+    });
+
+    select(idFromHash(location.hash) || tabs[0].dataset.tab!);
+    window.addEventListener('hashchange', () => {
+      const id = idFromHash(location.hash);
+      if (id) select(id, { reveal: true });
+    });
+
+    // Margin notes and the lines they explain light up together.
+    panels.forEach((panel) => {
+      const light = (m: string | undefined, on: boolean) => {
+        if (!m) return;
+        panel.querySelectorAll(`[data-note="${m}"], [data-for="${m}"]`).forEach((el) => el.classList.toggle('is-lit', on));
+      };
+      panel.querySelectorAll<HTMLElement>('[data-for], [data-note]').forEach((el) => {
+        const m = el.dataset.for ?? el.dataset.note;
+        el.addEventListener('mouseenter', () => light(m, true));
+        el.addEventListener('mouseleave', () => light(m, false));
+        el.addEventListener('focus', () => light(m, true));
+        el.addEventListener('blur', () => light(m, false));
+      });
+    });
+  }
+</script>
+
+<style>
+  .head {
+    row-gap: 1.5rem;
+    align-items: end;
+    margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .head h2 {
+    grid-column: 1 / span 6;
+  }
+
+  .head-lead {
+    grid-column: 7 / -1;
+    max-width: 44ch;
+  }
+
+  .journal {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
+    row-gap: 2.5rem;
+    align-items: start;
+  }
+
+  .index {
+    grid-column: 1 / span 4;
+  }
+
+  .index ol {
+    list-style: none;
+  }
+
+  .is-tabs .index {
+    position: sticky;
+    top: calc(var(--header-h) + 1.5rem);
+  }
+
+  .tab {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.9rem 0 0.9rem 1rem;
+    border-top: 1px solid var(--rule);
+    text-decoration: none;
+    position: relative;
+    transition: color 0.25s, padding-left 0.35s var(--ease-out);
+  }
+
+  li:last-child > .tab {
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .tab::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.9rem;
+    bottom: 0.9rem;
+    width: 3px;
+    background: var(--signal);
+    transform: scaleY(0);
+    transition: transform 0.35s var(--ease-out);
+  }
+
+  .tab-no {
+    color: var(--night-ink-2);
+  }
+
+  .tab-text {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .tab:hover {
+    padding-left: 1.4rem;
+  }
+
+  .tab[aria-selected='true'] {
+    padding-left: 1.4rem;
+  }
+
+  .tab[aria-selected='true']::before {
+    transform: none;
+  }
+
+  .tab[aria-selected='true'] .tab-no {
+    color: var(--signal);
+  }
+
+  .entries {
+    grid-column: 6 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5rem;
+    min-width: 0;
+  }
+
+  .is-tabs .entries {
+    gap: 0;
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: clamp(1.75rem, 3vw, 2.5rem);
+    outline: none;
+  }
+
+  .entry[hidden] {
+    display: none;
+  }
+
+  .entry.is-active {
+    animation: open 0.6s var(--ease-out);
+  }
+
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .entry-head {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .entry-title {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(2rem, 3.4vw, 3.25rem);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+
+  .symptom {
+    max-width: 48ch;
+  }
+
+  /* The trace: code on a darker page, with margin notes beside it. */
+  .trace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 0.75rem;
+  }
+
+  .trace-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .code,
+  .symptoms {
+    margin: 0;
+    padding: 1rem 0;
+    background: var(--night-2);
+    border-left: 3px solid var(--signal);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.75;
+    overflow-x: auto;
+  }
+
+  .code code {
+    display: block;
+    min-width: max-content;
+  }
+
+  .ln {
+    display: block;
+    padding-right: 1.25rem;
+    transition: background-color 0.25s;
+  }
+
+  .ln-no {
+    display: inline-block;
+    width: 3rem;
+    padding-right: 1rem;
+    text-align: right;
+    color: var(--night-ink-2);
+    user-select: none;
+  }
+
+  .ln-mark,
+  .note-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-left: 0.6rem;
+    border-radius: 50%;
+    background: var(--signal);
+    color: var(--on-signal);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1;
+    vertical-align: 0.1em;
+  }
+
+  .ln.is-lit {
+    background: rgb(255 90 31 / 0.16);
+  }
+
+  .symptoms {
+    padding: 1rem 1.25rem;
+    list-style: none;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .symptoms li::before {
+    content: '— ';
+    color: var(--signal);
+  }
+
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem var(--gap);
+  }
+
+  .note {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--night-ink-2);
+    transition: color 0.25s;
+    outline-offset: 4px;
+  }
+
+  .note .note-mark {
+    margin-left: 0;
+  }
+
+  .note.is-lit {
+    color: var(--night-ink);
+  }
+
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: var(--gap);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .work-title {
+    margin-bottom: 0.9rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .step-list {
+    display: grid;
+    gap: 0.75rem;
+    padding-left: 1.4rem;
+  }
+
+  .step-list li::marker {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--signal);
+  }
+
+  .fix {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+  }
+
+  @media (max-width: 599.98px) {
+    .entry-title {
+      font-size: 1.875rem;
+    }
+  }
+
+  @media (max-width: 899.98px) {
+    .head h2,
+    .head-lead,
+    .index,
+    .entries {
+      grid-column: 1 / -1;
+    }
+
+    .is-tabs .index {
+      position: static;
+    }
+
+    .work {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
